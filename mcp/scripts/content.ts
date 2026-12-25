@@ -1,9 +1,12 @@
+import type { Dirent } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
 import type { MarkdownDocument, ReferenceFile, Skill, WorkflowContent } from "../src/types.ts";
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** Files that operating systems create on their own. Git ignores them, and they are never bundled. */
+const SYSTEM_FILES = new Set([".DS_Store", "Thumbs.db"]);
 const FRONTMATTER = /^---\n([\s\S]*?)\n---(?:\n|$)/;
 
 export async function readWorkflowContent(root: string): Promise<WorkflowContent> {
@@ -30,7 +33,12 @@ export function parseSkillFrontmatter(source: string, label: string): { name: st
   if (block === undefined) {
     throw new Error(`${label}: missing YAML frontmatter`);
   }
-  const data: unknown = parse(block);
+  let data: unknown;
+  try {
+    data = parse(block);
+  } catch (error) {
+    throw new Error(`${label}: invalid YAML frontmatter: ${error instanceof Error ? error.message : error}`);
+  }
   if (typeof data !== "object" || data === null) {
     throw new Error(`${label}: frontmatter must be a YAML mapping`);
   }
@@ -45,9 +53,13 @@ export function parseSkillFrontmatter(source: string, label: string): { name: st
 }
 
 async function readSkills(directory: string): Promise<Skill[]> {
-  const folders = (await listEntries(directory)).filter((entry) => entry.isDirectory());
+  const entries = await listEntries(directory);
   return Promise.all(
-    folders.map(async ({ name: folder }) => {
+    entries.map(async (entry) => {
+      const folder = entry.name;
+      if (!entry.isDirectory()) {
+        throw new Error(`${join(directory, folder)}: unexpected file, each skill needs its own folder`);
+      }
       const label = `skills/${folder}/SKILL.md`;
       const files = await readFilesRecursively(join(directory, folder));
       const main = files.find((file) => file.path === "SKILL.md");
@@ -64,11 +76,12 @@ async function readSkills(directory: string): Promise<Skill[]> {
 }
 
 async function readMarkdownDocuments(directory: string): Promise<MarkdownDocument[]> {
-  const files = (await listEntries(directory)).filter((entry) => entry.isFile() && entry.name.endsWith(".md"));
+  const entries = await listEntries(directory);
   return Promise.all(
-    files.map(async (file) => {
-      const path = join(directory, file.name);
-      const name = file.name.slice(0, -".md".length);
+    entries.map(async (entry) => {
+      const path = join(directory, entry.name);
+      assertMarkdownFile(entry, path);
+      const name = entry.name.slice(0, -".md".length);
       if (!KEBAB_CASE.test(name)) {
         throw new Error(`${path}: file name must be kebab-case`);
       }
@@ -88,18 +101,26 @@ async function readFilesRecursively(directory: string, prefix = ""): Promise<Ref
     const fullPath = join(directory, entry.name);
     if (entry.isDirectory()) {
       files.push(...(await readFilesRecursively(fullPath, `${prefix}${entry.name}/`)));
-    } else if (entry.isFile()) {
+    } else {
+      assertMarkdownFile(entry, fullPath);
       files.push({ path: `${prefix}${entry.name}`, content: await readText(fullPath) });
     }
   }
   return files;
 }
 
-/** Sorted for reproducible output. Dotfiles are skipped so local files such as .env are never bundled. */
-async function listEntries(directory: string) {
+/** Failing keeps untracked files such as credentials out of the bundle, and misplaced files from being skipped. */
+function assertMarkdownFile(entry: Dirent, path: string): void {
+  if (!entry.isFile() || !entry.name.endsWith(".md")) {
+    throw new Error(`${path}: unexpected entry, only .md files are allowed here`);
+  }
+}
+
+/** Sorted for reproducible output. */
+async function listEntries(directory: string): Promise<Dirent[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   return entries
-    .filter((entry) => !entry.name.startsWith("."))
+    .filter((entry) => !SYSTEM_FILES.has(entry.name))
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 

@@ -15,7 +15,7 @@ Do not add skills, rules, or templates at the repository root.
 
 ## Add a skill
 
-Create `skills/<skill-name>/SKILL.md`. Optional short reference checklists can sit next to it, for example `skills/deslop/slop-catalog.md`. Every file in the folder must be UTF-8 text.
+Create `skills/<skill-name>/SKILL.md`. Optional short reference checklists can sit next to it, for example `skills/deslop/slop-catalog.md`. Every file in the folder must be a UTF-8 `.md` file.
 
 `SKILL.md` starts with YAML frontmatter:
 
@@ -27,6 +27,7 @@ Create `skills/<skill-name>/SKILL.md`. Optional short reference checklists can s
 
 Create `rules/<rule-name>.md` or `templates/<template-name>.md`:
 
+- Only `.md` files are allowed in these folders, without subfolders.
 - The file name is kebab-case. It becomes the name used by `get_rule` and `get_template`.
 - The file has a level-one heading. It becomes the title shown by `list_rules` and `list_templates`.
 - Rules are short and practical. State what to do, and why when it is not obvious.

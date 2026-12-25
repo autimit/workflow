@@ -42,10 +42,12 @@ describe("readWorkflowContent", () => {
     ]);
   });
 
-  it("skips dotfiles so local secrets are never bundled", async () => {
-    await write("skills/demo/.env", "SECRET=value");
-    const { skills } = await readWorkflowContent(root);
-    expect(skills[0]?.files).toEqual([]);
+  it.each([".DS_Store", "Thumbs.db"])("ignores %s in every folder", async (file) => {
+    const before = await readWorkflowContent(root);
+    for (const folder of ["skills", "skills/demo", "rules", "templates"]) {
+      await write(`${folder}/${file}`, new Uint8Array([0xff]));
+    }
+    expect(await readWorkflowContent(root)).toEqual(before);
   });
 
   it("normalizes Windows line endings", async () => {
@@ -54,15 +56,36 @@ describe("readWorkflowContent", () => {
     expect(skills[0]?.content).toBe(SKILL);
   });
 
-  it("ignores files that are not Markdown in rules and templates", async () => {
-    await write("rules/notes.txt", "ignored");
-    expect((await readWorkflowContent(root)).rules).toHaveLength(1);
+  it.each([
+    "skills/demo/credentials.json",
+    "skills/demo/.env",
+    "skills/demo/references/credentials.json",
+    "skills/demo/NOTES.MD",
+    "skills/misplaced.md",
+    "skills/.env",
+    "rules/notes.txt",
+    "rules/.env",
+    "rules/UPPER.MD",
+    "templates/credentials.json",
+  ])("rejects the unexpected file %s", async (path) => {
+    await write(path, "# Text\n");
+    await expect(readWorkflowContent(root)).rejects.toThrow(`${join(root, path)}: unexpected`);
+  });
+
+  it.each(["rules", "templates"])("rejects a subdirectory in %s", async (folder) => {
+    await write(`${folder}/nested/misplaced.md`, "# Misplaced\n");
+    await expect(readWorkflowContent(root)).rejects.toThrow(`${join(root, folder, "nested")}: unexpected`);
+  });
+
+  it("names the file when its frontmatter is not valid YAML", async () => {
+    await write("skills/demo/SKILL.md", "---\nname: demo\ndescription: Use when: broken\n---\n");
+    await expect(readWorkflowContent(root)).rejects.toThrow("skills/demo/SKILL.md: invalid YAML frontmatter");
   });
 
   it.each([
     ["a skill folder without SKILL.md", "skills/empty/notes.md", "notes", "file not found"],
     ["a skill name that differs from its folder", "skills/other/SKILL.md", SKILL, "must match the folder name"],
-    ["a binary reference file", "skills/demo/image.png", new Uint8Array([0x89, 0xff]), "not a UTF-8 text file"],
+    ["a reference file that is not text", "skills/demo/binary.md", new Uint8Array([0x89, 0xff]), "not a UTF-8 text file"],
     ["a rule without a heading", "rules/no-title.md", "Text only.\n", "missing a level-one heading"],
     ["a rule file name that is not kebab-case", "rules/Bad_Name.md", "# Title\n", "must be kebab-case"],
   ])("rejects %s", async (_case, path, content, message) => {
