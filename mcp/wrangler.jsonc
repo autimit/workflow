@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "autimit-workflow-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-25",
+  // Regenerates the content index on every dev, build, and deploy, so a stale index cannot ship.
+  "build": {
+    "command": "npm run generate",
+    "watch_dir": ["../skills", "../rules", "../templates"]
+  },
+  // Preview URLs would keep older versions reachable, including ones without a token or with an old one.
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true }
+  }
+  // Optional auth: run `npx wrangler secret put WORKFLOW_TOKEN`. Never put the token in this file.
+}
