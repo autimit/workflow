@@ -8,6 +8,7 @@ Open-source agent skills maintained by Autimit for keeping codebases and pull re
 | --- | --- | --- |
 | [deslop](skills/deslop/SKILL.md) | Before opening a pull request, on the diff of the current branch against its base branch | A cleaned branch diff with behavior unchanged, plus a short report of what was removed, what was kept, and which checks ran |
 | [audit-repo](skills/audit-repo/SKILL.md) | For a periodic or one-off read-only review of a whole codebase | A ranked report of bugs and removable clutter, plus a plan of small pull requests |
+| [commit](skills/commit/SKILL.md) | When work is ready to commit, to run quality checks and write a focused Conventional Commit | A verified commit with only the intended files staged, a clear why-focused message, and reported check results |
 
 ## Installation
 
@@ -29,6 +30,8 @@ skills/
   audit-repo/
     SKILL.md
     refute-checklist.md
+  commit/
+    SKILL.md
 README.md
 CONTRIBUTING.md
 LICENSE
