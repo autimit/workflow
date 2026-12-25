@@ -1,12 +1,16 @@
-# Agent lifecycle skills
+# Skills
 
-Six skills for taking one agent from a proposed use case to a system someone owns in production. Run them in order. Each skill expects the artifacts of the one before it, and each one says when to stop.
+Skills for building agents and for keeping the code agents write clean. The skills are grouped into two tracks below. Every skill folder stays at the repository root.
 
 The repository is in English. Every skill is a folder with `SKILL.md`. The frontmatter `name` matches the folder. The `description` says when to use the skill. A short reference file in the folder is a checklist or decision aid for that procedure.
 
+## Agent Lifecycle
+
+Six skills for taking one agent from a proposed use case to a system someone owns in production. Run them in order. Each skill expects the artifacts of the one before it, and each one says when to stop.
+
 These are procedures to run, drawn from published Anthropic guidance on taking an agent from an idea through production and on choosing an agent architecture.
 
-## Order
+### Order
 
 | Order | Skill | What it decides or produces |
 | --- | --- | --- |
@@ -18,6 +22,15 @@ These are procedures to run, drawn from published Anthropic guidance on taking a
 | 6 | [ship-and-maintain-agent](ship-and-maintain-agent/SKILL.md) | A smoke test, shadow mode, a go or no-go decision, rollout, and an owner |
 
 Folder names are the skill names. File listings sort alphabetically, so use this table for sequence.
+
+## Code & PR Hygiene
+
+Two skills for finding and removing clutter in code, including code written by agents. They are independent of the lifecycle order and of each other.
+
+| Skill | When to run it |
+| --- | --- |
+| [deslop](deslop/SKILL.md) | Before opening a pull request, on the diff of the current branch against its base branch |
+| [audit-repo](audit-repo/SKILL.md) | For a periodic or one-off read-only review of a whole codebase, ending in a ranked report and a pull request plan |
 
 ## Layout
 
@@ -40,6 +53,12 @@ build-evals-and-improve-agent/
 ship-and-maintain-agent/
   SKILL.md
   go-live-checklist.md
+deslop/
+  SKILL.md
+  slop-catalog.md
+audit-repo/
+  SKILL.md
+  refute-checklist.md
 ```
 
 ## How to use them
@@ -48,5 +67,6 @@ ship-and-maintain-agent/
 2. Stop when a skill's outcome says to stop or to delay. Assign a build team only after both checkpoints in the first skill pass.
 3. Carry the written artifacts forward: the requirements document, the acceptance criteria, the architecture decision, the tool and skill list, the frozen case set, and the go-live record.
 4. When a later change touches the agent, return to the skill that owns that change. A procedure change goes through `ship-and-maintain-agent` so the agent instructions change with it. A prompt, tool, or model change goes through `build-evals-and-improve-agent` before release.
+5. Run `deslop` on a branch before it goes to review. Run `audit-repo` when a whole codebase needs review, and wait for the owner's approval before acting on its report.
 
 The build itself is rarely what takes the longest. Access, environments, expert time, scope, and sign-off are. The first skill starts that work on day one so it can run in parallel with later skills.
