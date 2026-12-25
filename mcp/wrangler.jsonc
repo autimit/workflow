@@ -8,6 +8,8 @@
     "command": "npm run generate",
     "watch_dir": ["../skills", "../rules", "../templates"]
   },
+  // Preview URLs would keep older versions reachable, including ones without a token or with an old one.
+  "preview_urls": false,
   "observability": {
     "enabled": true,
     "traces": { "enabled": true }

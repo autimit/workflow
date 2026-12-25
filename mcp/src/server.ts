@@ -11,6 +11,8 @@ export function createServer(): McpServer {
   const server = new McpServer(
     { name: "autimit-workflow", version },
     {
+      // The content is fixed at build time, so clients have no list changes to subscribe to.
+      capabilities: { tools: { listChanged: false } },
       instructions:
         "Engineering skills, rules, and templates from Autimit. List or search first, then read the item you need by name.",
     },

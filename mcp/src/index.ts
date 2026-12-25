@@ -1,10 +1,10 @@
-import { createMcpHandler } from "@modelcontextprotocol/server";
+import { createMcpHandler, localhostAllowedOrigins, originValidationResponse } from "@modelcontextprotocol/server";
 import { hasValidBearerToken } from "./auth.ts";
 import { content } from "./generated/content.ts";
 import { createServer } from "./server.ts";
 
 export interface Env {
-  /** Optional secret. When set, /mcp requires it as a bearer token. */
+  /** Optional secret. When set, /mcp requires it as a bearer token. An empty value rejects every request. */
   WORKFLOW_TOKEN?: string;
 }
 
@@ -18,15 +18,24 @@ export default {
       case "/health":
         return handleHealth(request);
       case "/mcp":
-        if (env.WORKFLOW_TOKEN && !(await hasValidBearerToken(request, env.WORKFLOW_TOKEN))) {
-          return Response.json({ error: "Unauthorized" }, { status: 401, headers: { "WWW-Authenticate": "Bearer" } });
-        }
-        return mcp.fetch(request);
+        return handleMcp(request, env);
       default:
         return Response.json({ error: "Not found" }, { status: 404 });
     }
   },
 } satisfies ExportedHandler<Env>;
+
+async function handleMcp(request: Request, env: Env): Promise<Response> {
+  // Clients that are not browsers send no Origin header and always pass.
+  const rejected = originValidationResponse(request, localhostAllowedOrigins());
+  if (rejected) {
+    return rejected;
+  }
+  if (env.WORKFLOW_TOKEN !== undefined && !(await hasValidBearerToken(request, env.WORKFLOW_TOKEN))) {
+    return Response.json({ error: "Unauthorized" }, { status: 401, headers: { "WWW-Authenticate": "Bearer" } });
+  }
+  return mcp.fetch(request);
+}
 
 function handleHealth(request: Request): Response {
   if (request.method !== "GET") {

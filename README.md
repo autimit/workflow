@@ -61,9 +61,11 @@ All tools are read-only.
 | `get_template(name)` | The template as Markdown |
 | `search_workflow(query, kind?)` | Files that contain every word of the query, ignoring case, with short snippets. `kind` is `skills`, `rules`, or `templates` |
 
+Requests with a browser `Origin` header are accepted only from localhost. Other origins receive `403`. Desktop and command-line clients normally send no `Origin` header, so this does not affect them.
+
 ### Local development
 
-Requires Node.js 22.18 or later.
+Requires Node.js 22.19 or later.
 
 ```bash
 cd mcp
@@ -102,7 +104,7 @@ Without `WORKFLOW_TOKEN`, anyone with the URL can read the content. To require a
 npx wrangler secret put WORKFLOW_TOKEN
 ```
 
-Requests to `/mcp` must then send `Authorization: Bearer <token>`, or they receive `401`. To return to public access, run `npx wrangler secret delete WORKFLOW_TOKEN`.
+Requests to `/mcp` must then send `Authorization: Bearer <token>`, or they receive `401`. An empty `WORKFLOW_TOKEN` rejects every request. To return to public access, run `npx wrangler secret delete WORKFLOW_TOKEN`.
 
 For local development, put `WORKFLOW_TOKEN=<token>` in `mcp/.dev.vars`, which Git ignores.
 
@@ -130,8 +132,10 @@ Claude Code:
 ```bash
 claude mcp add --transport http autimit-workflow \
   "https://autimit-workflow-mcp.<your-subdomain>.workers.dev/mcp" \
-  --header "Authorization: Bearer $WORKFLOW_TOKEN"
+  --header 'Authorization: Bearer ${WORKFLOW_TOKEN}'
 ```
+
+Keep the single quotes. They make Claude Code store the variable reference in its configuration instead of the token itself.
 
 Codex, in `~/.codex/config.toml`:
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../../src/generated/content.ts";
-import { connect, request } from "./helpers.ts";
+import { connect, PROTOCOLS, request } from "./helpers.ts";
 
 const env = { WORKFLOW_TOKEN: "test-token" };
 
@@ -12,7 +12,7 @@ function initialize(headers: Record<string, string> = {}): RequestInit {
       jsonrpc: "2.0",
       id: 1,
       method: "initialize",
-      params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1.0.0" } },
+      params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1.0.0" } },
     }),
   };
 }
@@ -49,22 +49,40 @@ it("returns 404 for unknown paths", async () => {
   expect((await request("/unknown")).status).toBe(404);
 });
 
-describe("/mcp protocol", () => {
-  it("accepts clients that use the 2025 initialize handshake", async () => {
-    const response = await request("/mcp", initialize());
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain('"protocolVersion":"2025-06-18"');
+describe("/mcp Origin validation", () => {
+  it.each(["https://evil.example", "http://localhost.evil.example", "null"])("returns 403 for %s", async (origin) => {
+    expect((await request("/mcp", initialize({ Origin: origin }))).status).toBe(403);
+  });
+
+  it("returns 403 even with the right token", async () => {
+    const headers = { Origin: "https://evil.example", Authorization: `Bearer ${env.WORKFLOW_TOKEN}` };
+    expect((await request("/mcp", initialize(headers), env)).status).toBe(403);
+  });
+
+  it("allows local browser tools", async () => {
+    expect((await request("/mcp", initialize({ Origin: "http://localhost:6274" }))).status).toBe(200);
   });
 });
 
-describe("/mcp without WORKFLOW_TOKEN", () => {
-  it.each([
-    ["unset", {}],
-    ["empty", { WORKFLOW_TOKEN: "" }],
-  ])("allows public access when the token is %s", async (_case, publicEnv) => {
-    const client = await connect({ env: publicEnv });
+describe.each(PROTOCOLS)("/mcp access over MCP %s", (protocol) => {
+  it("is public when WORKFLOW_TOKEN is unset", async () => {
+    const client = await connect(protocol);
     expect((await client.listTools()).tools).toHaveLength(7);
     await client.close();
+  });
+
+  it("accepts the right token", async () => {
+    const client = await connect(protocol, { env, token: env.WORKFLOW_TOKEN });
+    expect((await client.listTools()).tools).toHaveLength(7);
+    await client.close();
+  });
+
+  it.each([
+    ["a missing token", { env }],
+    ["a wrong token", { env, token: "wrong-token" }],
+    ["any token when WORKFLOW_TOKEN is empty", { env: { WORKFLOW_TOKEN: "" }, token: "test-token" }],
+  ])("returns 401 for %s", async (_case, options) => {
+    await expect(connect(protocol, options)).rejects.toMatchObject({ status: 401 });
   });
 });
 
@@ -84,9 +102,11 @@ describe("/mcp with WORKFLOW_TOKEN", () => {
     expect(await response.json()).toEqual({ error: "Unauthorized" });
   });
 
-  it("accepts the right token", async () => {
-    const client = await connect({ env, token: env.WORKFLOW_TOKEN });
-    expect((await client.listTools()).tools).toHaveLength(7);
-    await client.close();
+  it.each([
+    ["no header", {}],
+    ["an empty token", { Authorization: "Bearer " }],
+    ["any token", { Authorization: "Bearer test-token" }],
+  ])("fails closed for %s when the configured token is empty", async (_case, headers) => {
+    expect((await request("/mcp", initialize(headers), { WORKFLOW_TOKEN: "" })).status).toBe(401);
   });
 });
