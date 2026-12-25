@@ -1,5 +1,5 @@
 ---
-name: slop-audit
+name: audit-repo
 description: >-
   Use when a codebase needs a periodic or one-off review for dead,
   redundant, or generated clutter, and for real bugs found along the way.
@@ -12,14 +12,14 @@ description: >-
 
 # Audit a codebase for slop
 
-Review a whole codebase for code that can go, and for bugs found while reading. The audit is read-only. It ends with a report and a pull request plan for the owner to approve. To clean the diff of a single branch before review, use `deslop-branch`.
+Review a whole codebase for code that can go, and for bugs found while reading. The audit is read-only. It ends with a report and a pull request plan for the owner to approve. To clean the diff of a single branch before review, use `deslop`.
 
 Use [refute-checklist.md](refute-checklist.md) during the second pass.
 
 ## 1. Prepare
 
 1. Record the commit under review and confirm the working tree is clean.
-2. Build the slop catalog. Start from the patterns in `deslop-branch` ([slop-catalog.md](../deslop-branch/slop-catalog.md)) and add patterns specific to this codebase, such as unused feature flags, replaced modules, duplicate helpers, or generated files checked in by mistake.
+2. Build the slop catalog. Start from the patterns in `deslop` ([slop-catalog.md](../deslop/slop-catalog.md)) and add patterns specific to this codebase, such as unused feature flags, replaced modules, duplicate helpers, or generated files checked in by mistake.
 3. List the repository's lint, typecheck, test, and build commands.
 4. Split the repository into slices that one reader can finish in full, for example by package, directory, or feature. Give every source and test file to exactly one slice, and list configuration, scripts, and generated files as context for every slice.
 

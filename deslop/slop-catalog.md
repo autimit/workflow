@@ -1,6 +1,6 @@
 # Slop catalog
 
-Use this list during `deslop-branch`. Each row is a pattern to look for in the branch diff, the usual fix, and the case where the code should stay.
+Use this list during `deslop`. Each row is a pattern to look for in the branch diff, the usual fix, and the case where the code should stay.
 
 | Pattern | What it looks like | Usual fix | Keep it when |
 | --- | --- | --- | --- |

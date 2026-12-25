@@ -1,6 +1,6 @@
 # Refute checklist
 
-Use this list during the refute pass of `slop-audit`. For each candidate, try to find a use. Mark it removable only when every applicable check finds none.
+Use this list during the refute pass of `audit-repo`. For each candidate, try to find a use. Mark it removable only when every applicable check finds none.
 
 ## Indirect callers
 

@@ -1,5 +1,5 @@
 ---
-name: deslop-branch
+name: deslop
 description: >-
   Use before opening a pull request, after an AI-heavy coding session, or
   when someone asks to clean up a branch. Review the diff of the current
@@ -12,7 +12,7 @@ description: >-
 
 # Deslop the branch
 
-Remove clutter from the current branch before it goes to review, and keep behavior the same. The scope is the diff of this branch against its base. For a review of a whole codebase, use `slop-audit`.
+Remove clutter from the current branch before it goes to review, and keep behavior the same. The scope is the diff of this branch against its base. For a review of a whole codebase, use `audit-repo`.
 
 Check each candidate against [slop-catalog.md](slop-catalog.md).
 
