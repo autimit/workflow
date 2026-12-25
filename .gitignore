@@ -2,3 +2,10 @@
 Thumbs.db
 .vscode/
 .idea/
+node_modules/
+.wrangler/
+.env
+.env.*
+.dev.vars*
+mcp/dist/
+mcp/src/generated/

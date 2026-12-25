@@ -1,0 +1,34 @@
+{
+  "name": "autimit-workflow-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remote MCP server for the Autimit workflow skills, rules, and templates",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.ts",
+    "typecheck": "npm run generate && tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "test": "npm run generate && vitest run",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0",
+    "yaml": "^2.9.1"
+  }
+}
